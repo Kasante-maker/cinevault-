@@ -43,7 +43,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(5, 8, 17, 0.9);
+      background: rgba(5, 8, 17, 0.92);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
@@ -91,18 +91,22 @@
       gap: 8px;
     }
 
-    input {
-      flex: 1;
-      min-width: 0;
+    input, select {
       padding: 9px 12px;
       border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--surface-2);
       color: var(--text);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       outline: none;
     }
-    input:focus { border-color: var(--accent); }
+    input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      font-size: 0.88rem;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
 
     button {
       padding: 9px 13px;
@@ -330,7 +334,7 @@
       max-width: 900px;
       width: 100%;
       margin: 0 auto;
-      padding: calc(16px + env(safe-area-inset-top)) 16px 24px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px 28px;
     }
     .modal-top {
       display: flex;
@@ -346,7 +350,8 @@
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--border);
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+      position: relative;
     }
     video, iframe {
       width: 100%;
@@ -354,10 +359,16 @@
       border: none;
       display: block;
     }
+    .stream-caption {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
     .controls-row {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
       margin-bottom: 14px;
     }
     .modal-meta {
@@ -429,7 +440,7 @@
       </div>
     </section>
 
-    <!-- Curated Supabase Picks Rail (shows automatically when curated_streams has rows) -->
+    <!-- Curated Supabase Picks Rail -->
     <section id="curatedSection" style="display:none;">
       <div class="section-head">
         <h3 class="section-title">Curated Originals & Picks</h3>
@@ -469,10 +480,18 @@
       </div>
 
       <div class="player-box" id="playerContainer"></div>
+      <p id="streamCaption" class="stream-caption"></p>
 
       <div class="controls-row">
         <button id="nativeBtn">HD MP4 Stream</button>
         <button id="embedBtn" class="secondary">Backup Embed</button>
+        <select id="speedSelect" title="Playback Speed">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+        </select>
+        <button id="fullscreenBtn" class="secondary">Fullscreen</button>
         <button id="modalSaveBtn" class="secondary">+ My List</button>
       </div>
 
@@ -483,7 +502,26 @@
   </div>
 
   <script>
-    // --- 1. PWA Manifest & App Icon Setup ---
+    // --- 1. Default Public Configuration (Client-Safe Keys Only) ---
+    const DEFAULT_CONFIG = {
+      tmdbToken: 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI2MTAyNmM0ZmUzYWM5ZjYyMTQ3YzQ2MTM2ZDE2YTI5MCIsIm5iZiI6MTc5NzEwOTc1OS4wMjcsInN1YiI6IjZiMWRiN2ZmNzM2NmM1OGY4Yjc5ZjM0ZSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.Q204xrxv1yQSK4Iy2TRqiMyEvFhNqtJdrmW8CU_qBZw',
+      supabaseUrl: 'https://aaohmemantwctkhnippl.supabase.co',
+      supabasePublishableKey: 'sb_publishable_BHdMzPL30Dgc1vgBgWS3IA_oWRBuqJl',
+      syncCode: 'kwabena-vault',
+    };
+
+    function getConfig() {
+      const sbUrl = localStorage.getItem('cv_sb_url') || DEFAULT_CONFIG.supabaseUrl;
+      const sbKey = localStorage.getItem('cv_sb_key') || DEFAULT_CONFIG.supabasePublishableKey;
+      return {
+        tmdbToken: localStorage.getItem('tmdb_test_token') || DEFAULT_CONFIG.tmdbToken,
+        supabaseUrl: sbUrl || '',
+        supabaseKey: sbKey && !sbKey.startsWith('sb_secret_') ? sbKey : '',
+        syncCode: localStorage.getItem('cv_sync_code') || DEFAULT_CONFIG.syncCode,
+      };
+    }
+
+    // --- 2. PWA Manifest & App Icon Setup ---
     (function setupPwa() {
       const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
         <rect width="512" height="512" rx="112" fill="#050811"/>
@@ -506,7 +544,7 @@
       document.getElementById('pwaManifest').href = URL.createObjectURL(manifestBlob);
     })();
 
-    // --- 2. State & Elements ---
+    // --- 3. State & Elements ---
     const PAGE_SIZE = 24;
     const WATCHLIST_KEY = 'cinevault_watchlist_v1';
     const HISTORY_KEY = 'cinevault_history_v1';
@@ -544,8 +582,11 @@
     const modalOverview = document.getElementById('modalOverview');
     const modalCast = document.getElementById('modalCast');
     const playerContainer = document.getElementById('playerContainer');
+    const streamCaption = document.getElementById('streamCaption');
     const nativeBtn = document.getElementById('nativeBtn');
     const embedBtn = document.getElementById('embedBtn');
+    const speedSelect = document.getElementById('speedSelect');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
     const modalSaveBtn = document.getElementById('modalSaveBtn');
 
     let supabaseClient = null;
@@ -560,13 +601,12 @@
     let isWatchlistView = false;
     let isLoading = false;
 
-    // --- 3. Initialize Supabase From Saved Browser Storage ---
+    // --- 4. Initialize Supabase ---
     function initSupabase() {
-      const url = localStorage.getItem('cv_sb_url');
-      const key = localStorage.getItem('cv_sb_key');
-      if (url && key && window.supabase) {
+      const { supabaseUrl, supabaseKey } = getConfig();
+      if (supabaseUrl && supabaseKey && window.supabase) {
         try {
-          supabaseClient = window.supabase.createClient(url, key);
+          supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
           syncPill.textContent = 'Cloud Sync';
           syncPill.classList.add('connected');
           return true;
@@ -579,7 +619,7 @@
       return false;
     }
 
-    // --- 4. Watchlist & History (Local + Supabase Cloud Sync) ---
+    // --- 5. Watchlist & History (Local + Supabase Cloud Sync) ---
     function getSavedList(key) {
       try {
         return JSON.parse(localStorage.getItem(key) || '[]');
@@ -594,7 +634,7 @@
 
     async function pullCloudLibrary() {
       if (!supabaseClient) return;
-      const syncCode = localStorage.getItem('cv_sync_code') || 'default-vault';
+      const { syncCode } = getConfig();
       try {
         const { data, error } = await supabaseClient
           .from('user_library')
@@ -615,7 +655,7 @@
 
     async function syncItemToCloud(listType, movie, remove = false) {
       if (!supabaseClient || !movie) return;
-      const syncCode = localStorage.getItem('cv_sync_code') || 'default-vault';
+      const { syncCode } = getConfig();
       try {
         if (remove) {
           await supabaseClient
@@ -760,7 +800,7 @@
       renderHistoryRail();
     });
 
-    // --- 5. Navigation & Catalog Fetching ---
+    // --- 6. Navigation & Catalog Fetching ---
     categoryChips.addEventListener('click', (e) => {
       const chip = e.target.closest('.chip');
       if (!chip) return;
@@ -813,14 +853,14 @@
     });
 
     async function enrichWithTmdb(title, year) {
-      const token = localStorage.getItem('tmdb_test_token');
-      if (!token) return null;
+      const { tmdbToken } = getConfig();
+      if (!tmdbToken) return null;
       try {
         const cleaned = title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
         const yParam = year && /^\d{4}$/.test(String(year)) ? `&year=${encodeURIComponent(year)}` : '';
         const res = await fetch(
           `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(cleaned)}${yParam}&language=en-US`,
-          { headers: { Authorization: `Bearer ${token}`, accept: 'application/json' } }
+          { headers: { Authorization: `Bearer ${tmdbToken}`, accept: 'application/json' } }
         );
         if (!res.ok) return null;
         const data = await res.json();
@@ -831,12 +871,12 @@
     }
 
     async function fetchTmdbCredits(tmdbId) {
-      const token = localStorage.getItem('tmdb_test_token');
-      if (!token || !tmdbId) return '';
+      const { tmdbToken } = getConfig();
+      if (!tmdbToken || !tmdbId) return '';
       try {
         const res = await fetch(
           `https://api.themoviedb.org/3/movie/${tmdbId}/credits?language=en-US`,
-          { headers: { Authorization: `Bearer ${token}`, accept: 'application/json' } }
+          { headers: { Authorization: `Bearer ${tmdbToken}`, accept: 'application/json' } }
         );
         if (!res.ok) return '';
         const data = await res.json();
@@ -995,7 +1035,7 @@
       }
     }
 
-    // --- 6. Player Logic ---
+    // --- 7. Upgraded Player Logic ---
     window.openCatalogMovie = function (idx) {
       if (moviesList[idx]) launchPlayer(moviesList[idx]);
     };
@@ -1009,16 +1049,61 @@
       if (list[idx]) launchPlayer(list[idx]);
     };
 
+    function applyPlaybackSpeed() {
+      const videoEl = playerContainer.querySelector('video');
+      if (videoEl) {
+        videoEl.playbackRate = parseFloat(speedSelect.value || '1');
+      }
+    }
+
+    speedSelect.addEventListener('change', applyPlaybackSpeed);
+
+    fullscreenBtn.addEventListener('click', () => {
+      const target = playerContainer.querySelector('video, iframe') || playerContainer;
+      if (target.requestFullscreen) {
+        target.requestFullscreen().catch(() => {});
+      } else if (target.webkitRequestFullscreen) {
+        target.webkitRequestFullscreen();
+      } else if (target.webkitEnterFullscreen) {
+        target.webkitEnterFullscreen();
+      }
+    });
+
+    function mountVideoStream(streamUrl, labelText, fallbackIdentifier) {
+      streamCaption.textContent = labelText;
+      playerContainer.innerHTML = '';
+
+      const video = document.createElement('video');
+      video.src = streamUrl;
+      video.controls = true;
+      video.playsInline = true;
+      video.autoplay = true;
+      video.preload = 'metadata';
+
+      video.addEventListener('loadedmetadata', applyPlaybackSpeed);
+      video.addEventListener('error', () => {
+        if (fallbackIdentifier) {
+          loadEmbedPlayer(fallbackIdentifier, 'Direct MP4 unavailable — switched to Backup Embed');
+        } else {
+          streamCaption.textContent = 'Unable to play direct stream. Try Backup Embed.';
+        }
+      });
+
+      playerContainer.appendChild(video);
+    }
+
     async function launchPlayer(movie) {
       activeMovie = movie;
       addToHistory(movie);
       syncSaveButtons();
+      speedSelect.value = '1';
 
       modalTitle.textContent = movie.title;
       modalMeta.textContent = `${movie.year} • ${movie.rating}${movie.tmdbId ? ` • TMDB #${movie.tmdbId}` : ''}`;
       modalOverview.textContent = movie.overview;
       modalCast.style.display = 'none';
       modalCast.textContent = '';
+      streamCaption.textContent = '';
 
       playerModal.classList.add('open');
 
@@ -1033,9 +1118,9 @@
 
       if (movie.customStreamUrl) {
         if (movie.customStreamType === 'iframe') {
-          playerContainer.innerHTML = `<iframe src="${movie.customStreamUrl}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+          loadCustomIframe(movie.customStreamUrl, 'Curated Embed Stream');
         } else {
-          playerContainer.innerHTML = `<video src="${movie.customStreamUrl}" controls playsinline autoplay></video>`;
+          mountVideoStream(movie.customStreamUrl, 'Curated Direct Stream', movie.identifier);
         }
         return;
       }
@@ -1043,46 +1128,86 @@
       await loadNativeMp4(movie.identifier);
     }
 
+    function scoreMp4File(file) {
+      const name = (file.name || '').toLowerCase();
+      const format = (file.format || '').toLowerCase();
+      const size = Number(file.size || 0);
+      let score = 0;
+
+      if (/h\.264|mp4/i.test(format)) score += 20;
+      if (!/thumb|sample|trailer|preview/i.test(name)) score += 15;
+      if (size > 25_000_000) score += 20;
+      if (size > 150_000_000) score += 15;
+      return score;
+    }
+
     async function loadNativeMp4(identifier) {
       playerContainer.innerHTML =
-        '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:0.88rem;">Preparing HD video stream...</div>';
+        '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:0.88rem;">Finding best HD video stream...</div>';
+      streamCaption.textContent = 'Checking Internet Archive stream formats...';
 
       try {
         const res = await fetch(`https://archive.org/metadata/${identifier}`);
         const data = await res.json();
         const files = data.files || [];
-        const mp4Files = files.filter((f) => f.name && f.name.toLowerCase().endsWith('.mp4'));
-        const preferred =
-          mp4Files.find((f) => /512kb|h\.264|mp4/i.test(f.format || '')) || mp4Files[0];
+        const mp4Files = files
+          .filter((f) => f.name && f.name.toLowerCase().endsWith('.mp4'))
+          .sort((a, b) => scoreMp4File(b) - scoreMp4File(a));
 
+        const preferred = mp4Files[0];
         if (preferred) {
           const streamUrl = `https://archive.org/download/${identifier}/${encodeURIComponent(preferred.name)}`;
-          playerContainer.innerHTML = `<video src="${streamUrl}" controls playsinline autoplay></video>`;
+          mountVideoStream(streamUrl, `HD MP4 Stream • ${preferred.name}`, identifier);
           return;
         }
       } catch {}
 
-      loadEmbedPlayer(identifier);
+      loadEmbedPlayer(identifier, 'Backup Embed Player');
     }
 
-    function loadEmbedPlayer(identifier) {
+    function loadCustomIframe(url, label) {
+      streamCaption.textContent = label || 'Embed Stream';
+      playerContainer.innerHTML = `<iframe src="${url}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+    }
+
+    function loadEmbedPlayer(identifier, label = 'Backup Embed Player') {
+      streamCaption.textContent = label;
       playerContainer.innerHTML = `<iframe src="https://archive.org/embed/${identifier}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
     }
 
+    function stopAndClosePlayer() {
+      const video = playerContainer.querySelector('video');
+      if (video) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
+      playerContainer.innerHTML = '';
+      streamCaption.textContent = '';
+      playerModal.classList.remove('open');
+    }
+
     nativeBtn.addEventListener('click', () => {
-      if (activeMovie) loadNativeMp4(activeMovie.identifier);
+      if (!activeMovie) return;
+      if (activeMovie.customStreamUrl && activeMovie.customStreamType !== 'iframe') {
+        mountVideoStream(activeMovie.customStreamUrl, 'Curated Direct Stream', activeMovie.identifier);
+      } else {
+        loadNativeMp4(activeMovie.identifier);
+      }
     });
 
     embedBtn.addEventListener('click', () => {
-      if (activeMovie) loadEmbedPlayer(activeMovie.identifier);
+      if (!activeMovie) return;
+      if (activeMovie.customStreamUrl && activeMovie.customStreamType === 'iframe') {
+        loadCustomIframe(activeMovie.customStreamUrl, 'Curated Embed Stream');
+      } else {
+        loadEmbedPlayer(activeMovie.identifier, 'Backup Embed Player');
+      }
     });
 
-    closeModalBtn.addEventListener('click', () => {
-      playerContainer.innerHTML = '';
-      playerModal.classList.remove('open');
-    });
+    closeModalBtn.addEventListener('click', stopAndClosePlayer);
 
-    // --- 7. Boot ---
+    // --- 8. Boot ---
     (async function boot() {
       updateWatchlistBadge();
       renderHistoryRail();
