@@ -90,24 +90,6 @@
       display: flex;
       gap: 8px;
     }
-    .config-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .config-panel.open { display: flex; }
-    .config-label {
-      font-size: 0.72rem;
-      color: var(--muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
 
     input {
       flex: 1;
@@ -410,22 +392,6 @@
       </div>
       <div class="nav-actions">
         <button id="watchlistNavBtn" class="secondary">My List (<span id="listCount">0</span>)</button>
-   
-      </div>
-
-    <!-- TMDB + Supabase Cloud Sync Configuration -->
-    <div id="configPanel" class="config-panel">
-      <span class="config-label">TMDB Metadata Token</span>
-      <input id="tokenInput" type="password" placeholder="TMDB Read Access Token (for HD posters & cast)" />
-
-      <span class="config-label">Supabase Cloud Sync (Optional)</span>
-      <input id="sbUrlInput" type="url" placeholder="Supabase Project URL (https://xyz.supabase.co)" />
-      <input id="sbKeyInput" type="password" placeholder="Supabase Anon Public Key" />
-      <input id="syncCodeInput" type="text" placeholder="Your Sync Code (e.g. kwabena-vault) to sync across devices" />
-
-      <div class="search-row">
-        <button id="saveConfigBtn" style="flex:1;">Save & Sync</button>
-        <button id="closeConfigBtn" class="secondary">Close</button>
       </div>
     </div>
 
@@ -545,16 +511,7 @@
     const WATCHLIST_KEY = 'cinevault_watchlist_v1';
     const HISTORY_KEY = 'cinevault_history_v1';
 
-    const configPanel = document.getElementById('configPanel');
-    const toggleConfigBtn = document.getElementById('toggleConfigBtn');
-    const closeConfigBtn = document.getElementById('closeConfigBtn');
-    const saveConfigBtn = document.getElementById('saveConfigBtn');
-    const tokenInput = document.getElementById('tokenInput');
-    const sbUrlInput = document.getElementById('sbUrlInput');
-    const sbKeyInput = document.getElementById('sbKeyInput');
-    const syncCodeInput = document.getElementById('syncCodeInput');
     const syncPill = document.getElementById('syncPill');
-
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
     const watchlistNavBtn = document.getElementById('watchlistNavBtn');
@@ -603,12 +560,7 @@
     let isWatchlistView = false;
     let isLoading = false;
 
-    // --- 3. Load Saved Credentials & Initialize Supabase ---
-    tokenInput.value = localStorage.getItem('tmdb_test_token') || '';
-    sbUrlInput.value = localStorage.getItem('cv_sb_url') || '';
-    sbKeyInput.value = localStorage.getItem('cv_sb_key') || '';
-    syncCodeInput.value = localStorage.getItem('cv_sync_code') || 'default-vault';
-
+    // --- 3. Initialize Supabase From Saved Browser Storage ---
     function initSupabase() {
       const url = localStorage.getItem('cv_sb_url');
       const key = localStorage.getItem('cv_sb_key');
@@ -626,28 +578,6 @@
       syncPill.classList.remove('connected');
       return false;
     }
-
-    toggleConfigBtn.addEventListener('click', () => configPanel.classList.toggle('open'));
-    closeConfigBtn.addEventListener('click', () => configPanel.classList.remove('open'));
-
-    saveConfigBtn.addEventListener('click', async () => {
-      const token = tokenInput.value.trim();
-      const sbUrl = sbUrlInput.value.trim();
-      const sbKey = sbKeyInput.value.trim();
-      const syncCode = syncCodeInput.value.trim() || 'default-vault';
-
-      token ? localStorage.setItem('tmdb_test_token', token) : localStorage.removeItem('tmdb_test_token');
-      sbUrl ? localStorage.setItem('cv_sb_url', sbUrl) : localStorage.removeItem('cv_sb_url');
-      sbKey ? localStorage.setItem('cv_sb_key', sbKey) : localStorage.removeItem('cv_sb_key');
-      localStorage.setItem('cv_sync_code', syncCode);
-
-      configPanel.classList.remove('open');
-      if (initSupabase()) {
-        await pullCloudLibrary();
-        await loadCuratedStreams();
-      }
-      fetchArchiveMovies(currentFilter, { reset: true, isSearch: isSearchMode, collection: currentCollection });
-    });
 
     // --- 4. Watchlist & History (Local + Supabase Cloud Sync) ---
     function getSavedList(key) {
