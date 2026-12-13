@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CINEVAULT — Free Cinema & Classics</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --surface: #0c1222;
+      --surface-2: #141d33;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Top Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(5, 8, 17, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .nav-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: 0.5px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .nav-actions { display: flex; gap: 8px; }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button.secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Category Pills */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 16px 4px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .container { padding: 12px 16px; max-width: 1280px; margin: 0 auto; }
+
+    /* Featured Hero */
+    .hero {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #1e1b4b, #0f172a);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      min-height: 230px;
+      display: flex;
+      align-items: flex-end;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.42;
+    }
+    .hero-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(5, 8, 17, 0.98) 12%, rgba(5, 8, 17, 0.45) 65%, rgba(5, 8, 17, 0.2) 100%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 18px;
+      width: 100%;
+    }
+    .hero-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .hero-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .hero-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .hero-desc {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 14px;
+      max-width: 620px;
+    }
+    .hero-btns { display: flex; gap: 10px; }
+
+    /* Horizontal Rail (Continue Watching) */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 18px 0 10px;
+    }
+    .section-title { font-size: 1.02rem; font-weight: 700; }
+    .status-text { font-size: 0.78rem; color: var(--muted); }
+
+    .rail {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .rail::-webkit-scrollbar { display: none; }
+    .rail-card {
+      flex: 0 0 130px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    /* Main Catalog Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .card:hover { border-color: rgba(255, 255, 255, 0.22); }
+    .card:active { transform: scale(0.97); }
+
+    .poster-wrap {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: linear-gradient(145deg, #162038, #0b101e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+      padding: 10px;
+      position: relative;
+    }
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+    .badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(5, 8, 17, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      z-index: 2;
+    }
+    .fav-dot {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(225, 29, 72, 0.92);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 6px;
+      z-index: 2;
+    }
+    .info { padding: 9px 10px; }
+    .title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .meta { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+    .load-more-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 24px 0 10px;
+    }
+
+    /* Player & Details Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.98);
+      display: none;
+      flex-direction: column;
+      z-index: 60;
+      overflow-y: auto;
+    }
+    .modal.open { display: flex; }
+    .modal-inner {
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .player-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    video, iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .modal-meta {
+      font-size: 0.82rem;
+      color: var(--gold);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .overview {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+    .cast-line {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="nav-top">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>CINEVAULT</span>
+      </div>
+      <div class="nav-actions">
+        <button id="watchlistNavBtn" class="secondary">My List (<span id="listCount">0</span>)</button>
+        <button id="toggleTokenBtn" class="secondary">TMDB</button>
+      </div>
+    </div>
+
+    <div id="tokenBar" class="search-row" style="display:none; margin-bottom:10px;">
+      <input id="tokenInput" type="password" placeholder="Paste TMDB Read Access Token for HD posters & cast..." />
+      <button id="saveTokenBtn">Save</button>
+    </div>
+
+    <div class="search-row">
+      <input id="searchInput" type="search" placeholder="Search movies, classics, actors..." />
+      <button id="searchBtn">Search</button>
+    </div>
+  </header>
+
+  <!-- Genre & Collection Filter Chips -->
+  <nav class="chips" id="categoryChips">
+    <button class="chip active" data-query="">Trending Classics</button>
+    <button class="chip" data-query="subject:action OR subject:adventure">Action & Adventure</button>
+    <button class="chip" data-query="subject:science fiction OR subject:horror">Sci-Fi & Horror</button>
+    <button class="chip" data-query="subject:comedy">Comedy</button>
+    <button class="chip" data-query="subject:film noir OR subject:drama">Drama & Noir</button>
+    <button class="chip" data-query="subject:documentary">Documentaries</button>
+  </nav>
+
+  <main class="container">
+    <!-- Featured Hero Banner -->
+    <section id="heroSection" class="hero" style="display:none;">
+      <img id="heroBg" class="hero-bg" alt="" />
+      <div class="hero-gradient"></div>
+      <div class="hero-content">
+        <span class="hero-tag">Featured Spotlight</span>
+        <h2 id="heroTitle" class="hero-title"></h2>
+        <p id="heroMeta" class="hero-meta"></p>
+        <p id="heroDesc" class="hero-desc"></p>
+        <div class="hero-btns">
+          <button id="heroPlayBtn">▶ Watch Now</button>
+          <button id="heroSaveBtn" class="secondary">+ My List</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Continue Watching Rail -->
+    <section id="historySection" style="display:none;">
+      <div class="section-head">
+        <h3 class="section-title">Continue Watching</h3>
+        <button id="clearHistoryBtn" class="secondary" style="padding:5px 10px; font-size:0.75rem;">Clear</button>
+      </div>
+      <div id="historyRail" class="rail"></div>
+    </section>
+
+    <!-- Main Catalog -->
+    <div class="section-head">
+      <h3 id="catalogHeading" class="section-title">Trending Classics</h3>
+      <span id="status" class="status-text">Loading...</span>
+    </div>
+
+    <section id="grid" class="grid"></section>
+
+    <div class="load-more-wrap">
+      <button id="loadMoreBtn" class="secondary" style="display:none;">Load More Movies</button>
+    </div>
+  </main>
+
+  <!-- Cinema Player Modal -->
+  <div id="playerModal" class="modal">
+    <div class="modal-inner">
+      <div class="modal-top">
+        <h2 id="modalTitle" style="font-size:1.15rem; font-weight:700;">Movie Title</h2>
+        <button id="closeModalBtn" class="secondary">Close ✕</button>
+      </div>
+
+      <div class="player-box" id="playerContainer"></div>
+
+      <div class="controls-row">
+        <button id="nativeBtn">HD MP4 Stream</button>
+        <button id="embedBtn" class="secondary">Backup Embed</button>
+        <button id="modalSaveBtn" class="secondary">+ My List</button>
+      </div>
+
+      <p id="modalMeta" class="modal-meta"></p>
+      <p id="modalOverview" class="overview"></p>
+      <p id="modalCast" class="cast-line" style="display:none;"></p>
+    </div>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 24;
+    const WATCHLIST_KEY = 'cinevault_watchlist_v1';
+    const HISTORY_KEY = 'cinevault_history_v1';
+
+    const tokenBar = document.getElementById('tokenBar');
+    const toggleTokenBtn = document.getElementById('toggleTokenBtn');
+    const tokenInput = document.getElementById('tokenInput');
+    const saveTokenBtn = document.getElementById('saveTokenBtn');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const watchlistNavBtn = document.getElementById('watchlistNavBtn');
+    const listCountEl = document.getElementById('listCount');
+    const categoryChips = document.getElementById('categoryChips');
+
+    const heroSection = document.getElementById('heroSection');
+    const heroBg = document.getElementById('heroBg');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroMeta = document.getElementById('heroMeta');
+    const heroDesc = document.getElementById('heroDesc');
+    const heroPlayBtn = document.getElementById('heroPlayBtn');
+    const heroSaveBtn = document.getElementById('heroSaveBtn');
+
+    const historySection = document.getElementById('historySection');
+    const historyRail = document.getElementById('historyRail');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    const catalogHeading = document.getElementById('catalogHeading');
+    const statusEl = document.getElementById('status');
+    const gridEl = document.getElementById('grid');
+    const loadMoreBtn = document.getElementById('loadMoreBtn');
+
+    const playerModal = document.getElementById('playerModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMeta = document.getElementById('modalMeta');
+    const modalOverview = document.getElementById('modalOverview');
+    const modalCast = document.getElementById('modalCast');
+    const playerContainer = document.getElementById('playerContainer');
+    const nativeBtn = document.getElementById('nativeBtn');
+    const embedBtn = document.getElementById('embedBtn');
+    const modalSaveBtn = document.getElementById('modalSaveBtn');
+
+    let moviesList = [];
+    let featuredMovie = null;
+    let activeMovie = null;
+    let currentPage = 1;
+    let currentFilter = '';
+    let isSearchMode = false;
+    let isWatchlistView = false;
+    let isLoading = false;
+
+    function getSavedList(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function setSavedList(key, items) {
+      localStorage.setItem(key, JSON.stringify(items));
+    }
+
+    function isInWatchlist(identifier) {
+      return getSavedList(WATCHLIST_KEY).some((m) => m.identifier === identifier);
+    }
+
+    function updateWatchlistBadge() {
+      listCountEl.textContent = getSavedList(WATCHLIST_KEY).length;
+    }
+
+    function toggleWatchlist(movie) {
+      if (!movie) return;
+      let list = getSavedList(WATCHLIST_KEY);
+      const exists = list.some((m) => m.identifier === movie.identifier);
+      if (exists) {
+        list = list.filter((m) => m.identifier !== movie.identifier);
+      } else {
+        list.unshift(movie);
+      }
+      setSavedList(WATCHLIST_KEY, list);
+      updateWatchlistBadge();
+      syncSaveButtons();
+      if (isWatchlistView) {
+        showWatchlist();
+      } else {
+        reRenderGrid();
+      }
+    }
+
+    function syncSaveButtons() {
+      if (featuredMovie) {
+        heroSaveBtn.textContent = isInWatchlist(featuredMovie.identifier) ? '✓ In My List' : '+ My List';
+      }
+      if (activeMovie) {
+        modalSaveBtn.textContent = isInWatchlist(activeMovie.identifier) ? '✓ Saved in My List' : '+ Save to My List';
+      }
+    }
+
+    function addToHistory(movie) {
+      let history = getSavedList(HISTORY_KEY).filter((m) => m.identifier !== movie.identifier);
+      history.unshift(movie);
+      history = history.slice(0, 12);
+      setSavedList(HISTORY_KEY, history);
+      renderHistoryRail();
+    }
+
+    function renderHistoryRail() {
+      const history = getSavedList(HISTORY_KEY);
+      if (!history.length) {
+        historySection.style.display = 'none';
+        return;
+      }
+      historySection.style.display = 'block';
+      historyRail.innerHTML = history
+        .map(
+          (m, idx) => `
+          <div class="rail-card" onclick="openSavedMovie('history', ${idx})">
+            <div class="poster-wrap">
+              <span>${m.title}</span>
+              <img src="${m.poster}" alt="${m.title}" loading="lazy" onerror="this.remove()" />
+            </div>
+            <div class="info">
+              <div class="title">${m.title}</div>
+              <div class="meta">${m.year}</div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    clearHistoryBtn.addEventListener('click', () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistoryRail();
+    });
+
+    tokenInput.value = localStorage.getItem('tmdb_test_token') || '';
+
+    toggleTokenBtn.addEventListener('click', () => {
+      tokenBar.style.display = tokenBar.style.display === 'none' ? 'flex' : 'none';
+    });
+
+    saveTokenBtn.addEventListener('click', () => {
+      const token = tokenInput.value.trim();
+      if (token) localStorage.setItem('tmdb_test_token', token);
+      else localStorage.removeItem('tmdb_test_token');
+      tokenBar.style.display = 'none';
+      fetchArchiveMovies(currentFilter, { reset: true, isSearch: isSearchMode });
+    });
+
+    categoryChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      document.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      isWatchlistView = false;
+      searchInput.value = '';
+      catalogHeading.textContent = chip.textContent;
+      fetchArchiveMovies(chip.dataset.query, { reset: true, isSearch: false });
+    });
+
+    searchBtn.addEventListener('click', () => {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      document.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      isWatchlistView = false;
+      catalogHeading.textContent = `Search: "${q}"`;
+      fetchArchiveMovies(q, { reset: true, isSearch: true });
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchBtn.click();
+    });
+
+    watchlistNavBtn.addEventListener('click', showWatchlist);
+
+    function showWatchlist() {
+      isWatchlistView = true;
+      document.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      heroSection.style.display = 'none';
+      loadMoreBtn.style.display = 'none';
+      catalogHeading.textContent = 'My Watchlist';
+      moviesList = getSavedList(WATCHLIST_KEY);
+      statusEl.textContent = `${moviesList.length} saved`;
+      if (!moviesList.length) {
+        gridEl.innerHTML = '<p style="color:var(--muted); grid-column:1/-1; padding:20px 0;">Your watchlist is empty. Tap "+ My List" on any movie to save it here.</p>';
+        return;
+      }
+      reRenderGrid();
+    }
+
+    loadMoreBtn.addEventListener('click', () => {
+      if (!isLoading && !isWatchlistView) {
+        fetchArchiveMovies(currentFilter, { reset: false, isSearch: isSearchMode });
+      }
+    });
+
+    async function enrichWithTmdb(title, year) {
+      const token = localStorage.getItem('tmdb_test_token');
+      if (!token) return null;
+      try {
+        const yParam = year ? `&year=${encodeURIComponent(year)}` : '';
+        const res = await fetch(
+          `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(title)}${yParam}&language=en-US`,
+          { headers: { Authorization: `Bearer ${token}`, accept: 'application/json' } }
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        return (data.results && data.results[0]) || null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function fetchTmdbCredits(tmdbId) {
+      const token = localStorage.getItem('tmdb_test_token');
+      if (!token || !tmdbId) return '';
+      try {
+        const res = await fetch(
+          `https://api.themoviedb.org/3/movie/${tmdbId}/credits?language=en-US`,
+          { headers: { Authorization: `Bearer ${token}`, accept: 'application/json' } }
+        );
+        if (!res.ok) return '';
+        const data = await res.json();
+        const cast = (data.cast || []).slice(0, 5).map((c) => c.name);
+        return cast.length ? `Starring: ${cast.join(', ')}` : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function updateHero(movie) {
+      if (!movie) {
+        heroSection.style.display = 'none';
+        return;
+      }
+      featuredMovie = movie;
+      heroSection.style.display = 'flex';
+      heroBg.src = movie.backdrop || movie.poster;
+      heroTitle.textContent = movie.title;
+      heroMeta.textContent = `${movie.year} • ${movie.rating}`;
+      heroDesc.textContent = movie.overview;
+      syncSaveButtons();
+    }
+
+    heroPlayBtn.addEventListener('click', () => {
+      if (featuredMovie) launchPlayer(featuredMovie);
+    });
+    heroSaveBtn.addEventListener('click', () => toggleWatchlist(featuredMovie));
+    modalSaveBtn.addEventListener('click', () => toggleWatchlist(activeMovie));
+
+    function renderCards(items, startIndex) {
+      return items
+        .map((m, offset) => {
+          const idx = startIndex + offset;
+          const saved = isInWatchlist(m.identifier);
+          return `
+            <article class="card" onclick="openCatalogMovie(${idx})">
+              <div class="poster-wrap">
+                <span class="badge">${m.rating}</span>
+                ${saved ? '<span class="fav-dot">✓ LIST</span>' : ''}
+                <span>${m.title}</span>
+                <img src="${m.poster}" alt="${m.title}" loading="lazy" onerror="this.remove()" />
+              </div>
+              <div class="info">
+                <div class="title">${m.title}</div>
+                <div class="meta">${m.year}</div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function reRenderGrid() {
+      gridEl.innerHTML = renderCards(moviesList, 0);
+    }
+
+    async function fetchArchiveMovies(filterOrQuery, { reset = true, isSearch = false } = {}) {
+      if (isLoading) return;
+      isLoading = true;
+
+      if (reset) {
+        currentPage = 1;
+        currentFilter = filterOrQuery;
+        isSearchMode = isSearch;
+        moviesList = [];
+        gridEl.innerHTML = '';
+        loadMoreBtn.style.display = 'none';
+      }
+
+      loadMoreBtn.disabled = true;
+      loadMoreBtn.textContent = 'Loading...';
+      statusEl.textContent = reset ? 'Syncing catalog...' : `Loading page ${currentPage}...`;
+
+      const baseFilter = 'collection:feature_films AND mediatype:movies';
+      let fullQuery = baseFilter;
+      if (currentFilter) {
+        fullQuery = isSearchMode
+          ? `(${baseFilter}) AND (title:(${currentFilter}) OR creator:(${currentFilter}))`
+          : `(${baseFilter}) AND (${currentFilter})`;
+      }
+
+      const url =
+        `https://archive.org/advancedsearch.php?q=${encodeURIComponent(fullQuery)}` +
+        `&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description` +
+        `&sort[]=downloads+desc&rows=${PAGE_SIZE}&page=${currentPage}&output=json`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Archive status ${res.status}`);
+        const data = await res.json();
+        const docs = (data.response && data.response.docs) || [];
+
+        if (!docs.length && reset) {
+          heroSection.style.display = 'none';
+          statusEl.textContent = '0 results';
+          gridEl.innerHTML = '<p style="color:var(--muted); grid-column:1/-1; padding:20px 0;">No movies matched that filter. Try another category or keyword.</p>';
+          return;
+        }
+
+        const startIndex = moviesList.length;
+        const enriched = await Promise.all(
+          docs.map(async (doc) => {
+            const cleanTitle = Array.isArray(doc.title) ? doc.title[0] : (doc.title || doc.identifier);
+            const cleanYear = Array.isArray(doc.year) ? doc.year[0] : (doc.year || '');
+            const cleanDesc = Array.isArray(doc.description) ? doc.description[0] : (doc.description || '');
+            const tmdb = await enrichWithTmdb(cleanTitle, cleanYear);
+
+            return {
+              identifier: doc.identifier,
+              title: (tmdb && tmdb.title) || cleanTitle,
+              year: (tmdb && tmdb.release_date ? tmdb.release_date.slice(0, 4) : cleanYear) || 'Classic',
+              rating: tmdb && tmdb.vote_average ? `★ ${tmdb.vote_average.toFixed(1)}` : 'HD Free',
+              tmdbId: tmdb ? tmdb.id : null,
+              overview: (tmdb && tmdb.overview) || cleanDesc || 'Full-length feature film available to stream free.',
+              poster: tmdb && tmdb.poster_path
+                ? `https://image.tmdb.org/t/p/w342${tmdb.poster_path}`
+                : `https://archive.org/services/img/${doc.identifier}`,
+              backdrop: tmdb && tmdb.backdrop_path
+                ? `https://image.tmdb.org/t/p/w780${tmdb.backdrop_path}`
+                : `https://archive.org/services/img/${doc.identifier}`,
+            };
+          })
+        );
+
+        moviesList = moviesList.concat(enriched);
+        if (reset && enriched.length) {
+          updateHero(enriched[0]);
+        }
+
+        gridEl.insertAdjacentHTML('beforeend', renderCards(enriched, startIndex));
+        statusEl.textContent = `${moviesList.length} titles`;
+        currentPage += 1;
+
+        if (docs.length === PAGE_SIZE) {
+          loadMoreBtn.style.display = 'inline-block';
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = 'Load More Movies';
+        } else {
+          loadMoreBtn.style.display = 'none';
+        }
+      } catch (err) {
+        statusEl.textContent = `Network error`;
+        if (!reset) {
+          loadMoreBtn.style.display = 'inline-block';
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = 'Retry Load More';
+        }
+      } finally {
+        isLoading = false;
+      }
+    }
+
+    window.openCatalogMovie = function (idx) {
+      if (moviesList[idx]) launchPlayer(moviesList[idx]);
+    };
+
+    window.openSavedMovie = function (source, idx) {
+      const list = getSavedList(source === 'history' ? HISTORY_KEY : WATCHLIST_KEY);
+      if (list[idx]) launchPlayer(list[idx]);
+    };
+
+    async function launchPlayer(movie) {
+      activeMovie = movie;
+      addToHistory(movie);
+      syncSaveButtons();
+
+      modalTitle.textContent = movie.title;
+      modalMeta.textContent = `${movie.year} • ${movie.rating}${movie.tmdbId ? ` • TMDB #${movie.tmdbId}` : ''}`;
+      modalOverview.textContent = movie.overview;
+      modalCast.style.display = 'none';
+      modalCast.textContent = '';
+
+      playerModal.classList.add('open');
+
+      if (movie.tmdbId) {
+        fetchTmdbCredits(movie.tmdbId).then((castLine) => {
+          if (castLine && activeMovie && activeMovie.identifier === movie.identifier) {
+            modalCast.textContent = castLine;
+            modalCast.style.display = 'block';
+          }
+        });
+      }
+
+      await loadNativeMp4(movie.identifier);
+    }
+
+    async function loadNativeMp4(identifier) {
+      playerContainer.innerHTML =
+        '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:0.88rem;">Preparing HD video stream...</div>';
+
+      try {
+        const res = await fetch(`https://archive.org/metadata/${identifier}`);
+        const data = await res.json();
+        const files = data.files || [];
+        const mp4Files = files.filter((f) => f.name && f.name.toLowerCase().endsWith('.mp4'));
+        const preferred =
+          mp4Files.find((f) => /512kb|h\.264|mp4/i.test(f.format || '')) || mp4Files[0];
+
+        if (preferred) {
+          const streamUrl = `https://archive.org/download/${identifier}/${encodeURIComponent(preferred.name)}`;
+          playerContainer.innerHTML = `<video src="${streamUrl}" controls playsinline autoplay></video>`;
+          return;
+        }
+      } catch {}
+
+      loadEmbedPlayer(identifier);
+    }
+
+    function loadEmbedPlayer(identifier) {
+      playerContainer.innerHTML = `<iframe src="https://archive.org/embed/${identifier}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+    }
+
+    nativeBtn.addEventListener('click', () => {
+      if (activeMovie) loadNativeMp4(activeMovie.identifier);
+    });
+
+    embedBtn.addEventListener('click', () => {
+      if (activeMovie) loadEmbedPlayer(activeMovie.identifier);
+    });
+
+    closeModalBtn.addEventListener('click', () => {
+      playerContainer.innerHTML = '';
+      playerModal.classList.remove('open');
+    });
+
+    updateWatchlistBadge();
+    renderHistoryRail();
+    fetchArchiveMovies('', { reset: true, isSearch: false });
+  </script>
+</body>
+</html>
