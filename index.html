@@ -9,11 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="CINEVAULT" />
   <title>CINEVAULT — Free Cinema & Classics</title>
 
-  <!-- Inline App Icon & Dynamic PWA Manifest -->
   <link id="appleIcon" rel="apple-touch-icon" />
   <link id="pwaManifest" rel="manifest" />
 
-  <!-- Supabase JS Client via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
@@ -136,7 +134,6 @@
     }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Hidden Admin Drawer (?admin=2026) */
     .admin-panel {
       background: var(--surface);
       border: 1px solid rgba(245, 158, 11, 0.35);
@@ -163,7 +160,6 @@
     }
     @media (max-width: 520px) { .admin-grid { grid-template-columns: 1fr; } }
 
-    /* Category Pills */
     .chips {
       display: flex;
       gap: 8px;
@@ -191,7 +187,6 @@
 
     .container { padding: 12px 16px; max-width: 1280px; margin: 0 auto; }
 
-    /* Featured Hero */
     .hero {
       position: relative;
       border-radius: 16px;
@@ -363,7 +358,6 @@
       margin: 24px 0 10px;
     }
 
-    /* Toast Notification */
     .toast {
       position: fixed;
       bottom: 22px;
@@ -386,7 +380,6 @@
       opacity: 1;
     }
 
-    /* Player Modal */
     .modal {
       position: fixed;
       inset: 0;
@@ -482,7 +475,6 @@
     </div>
   </header>
 
-  <!-- Category & Regional Filter Chips -->
   <nav class="chips" id="categoryChips">
     <button class="chip active" data-query="" data-collection="feature_films">Trending Classics</button>
     <button class="chip" data-query="subject:Ghana OR subject:Ghanaian OR subject:Africa OR subject:African OR subject:Nollywood OR title:Ghana OR title:African" data-collection="any">Ghana & Africa</button>
@@ -494,7 +486,6 @@
   </nav>
 
   <main class="container">
-    <!-- Hidden Admin Curated-Movie Drawer (?admin=2026) -->
     <section id="adminPanel" class="admin-panel">
       <div class="admin-head">
         <span>Admin: Add Curated Stream to Supabase</span>
@@ -518,7 +509,6 @@
       </div>
     </section>
 
-    <!-- Featured Hero Banner -->
     <section id="heroSection" class="hero" style="display:none;">
       <img id="heroBg" class="hero-bg" alt="" />
       <div class="hero-gradient"></div>
@@ -535,7 +525,6 @@
       </div>
     </section>
 
-    <!-- Curated Supabase Picks Rail -->
     <section id="curatedSection" style="display:none;">
       <div class="section-head">
         <h3 class="section-title">Curated Originals & Picks</h3>
@@ -544,7 +533,6 @@
       <div id="curatedRail" class="rail"></div>
     </section>
 
-    <!-- Continue Watching Rail (with exact progress bar) -->
     <section id="historySection" style="display:none;">
       <div class="section-head">
         <h3 class="section-title">Continue Watching</h3>
@@ -553,7 +541,6 @@
       <div id="historyRail" class="rail"></div>
     </section>
 
-    <!-- Main Catalog -->
     <div class="section-head">
       <h3 id="catalogHeading" class="section-title">Trending Classics</h3>
       <span id="status" class="status-text">Loading...</span>
@@ -566,7 +553,6 @@
     </div>
   </main>
 
-  <!-- Cinema Player Modal -->
   <div id="playerModal" class="modal">
     <div class="modal-inner">
       <div class="modal-top">
@@ -596,7 +582,6 @@
       <p id="modalOverview" class="overview"></p>
       <p id="modalCast" class="cast-line" style="display:none;"></p>
 
-      <!-- Up Next / Related Titles Rail -->
       <div id="upNextSection" style="display:none;">
         <div class="section-head">
           <h3 class="section-title">Up Next & Related</h3>
@@ -608,9 +593,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-
-  <script>
-    // --- 1. Default Public Configuration & Per-Visitor Sync ID ---
+    <script>
     const ADMIN_PIN = '2026';
     const DEFAULT_CONFIG = {
       tmdbToken: 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI2MTAyNmM0ZmUzYWM5ZjYyMTQ3YzQ2MTM2ZDE2YTI5MCIsIm5iZiI6MTc5NzEwOTc1OS4wMjcsInN1YiI6IjZiMWRiN2ZmNzM2NmM1OGY4Yjc5ZjM0ZSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.Q204xrxv1yQSK4Iy2TRqiMyEvFhNqtJdrmW8CU_qBZw',
@@ -636,7 +619,6 @@
       };
     }
 
-    // --- 2. PWA Manifest, App Icon & Offline Service Worker ---
     (function setupPwa() {
       const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
         <rect width="512" height="512" rx="112" fill="#050811"/>
@@ -678,11 +660,11 @@
       }
     })();
 
-    // --- 3. State & Elements ---
     const PAGE_SIZE = 24;
     const WATCHLIST_KEY = 'cinevault_watchlist_v2';
     const HISTORY_KEY = 'cinevault_history_v2';
     const DATA_SAVER_KEY = 'cinevault_data_saver';
+    const SAFE_CATALOG_FILTER = '-subject:adult -subject:erotica -subject:sexploitation -subject:pornography';
 
     const brandHomeBtn = document.getElementById('brandHomeBtn');
     const syncPill = document.getElementById('syncPill');
@@ -758,7 +740,16 @@
       toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2400);
     }
 
-    // --- 4. Data Saver Toggle ---
+    function setActivePlayerMode(mode) {
+      if (mode === 'embed') {
+        embedBtn.classList.remove('secondary');
+        nativeBtn.classList.add('secondary');
+      } else {
+        nativeBtn.classList.remove('secondary');
+        embedBtn.classList.add('secondary');
+      }
+    }
+
     function syncDataSaverUI() {
       dataSaverBtn.classList.toggle('active-toggle', isDataSaver);
       dataSaverBtn.textContent = isDataSaver ? 'Data Saver: ON' : 'Data Saver';
@@ -772,7 +763,6 @@
       showToast(isDataSaver ? 'Data Saver ON (lighter streams & images)' : 'Data Saver OFF (HD mode)');
     });
 
-    // --- 5. Hidden Admin Drawer (?admin=2026) ---
     function checkAdminParam() {
       const params = new URLSearchParams(location.search);
       if (params.get('admin') === ADMIN_PIN) {
@@ -818,7 +808,6 @@
       await loadCuratedStreams();
     });
 
-    // --- 6. Initialize Supabase ---
     function initSupabase() {
       const { supabaseUrl, supabaseKey } = getConfig();
       if (supabaseUrl && supabaseKey && window.supabase) {
@@ -836,7 +825,6 @@
       return false;
     }
 
-    // --- 7. Watchlist, History & Exact Timestamp Resume ---
     function getSavedList(key) {
       try {
         return JSON.parse(localStorage.getItem(key) || '[]');
@@ -1042,7 +1030,6 @@
       showToast('Continue Watching cleared');
     });
 
-    // --- 8. Share Deep-Link (?watch=identifier) ---
     async function shareMovie(movie) {
       if (!movie) return;
       const shareUrl = `${location.origin}${location.pathname}?watch=${encodeURIComponent(movie.identifier)}`;
@@ -1110,7 +1097,6 @@
       } catch {}
     }
 
-    // --- 9. Navigation, Surprise Shuffle & Catalog Fetching ---
     brandHomeBtn.addEventListener('click', () => {
       const firstChip = categoryChips.querySelector('.chip');
       if (firstChip) firstChip.click();
@@ -1182,7 +1168,7 @@
         const cleaned = title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
         const yParam = year && /^\d{4}$/.test(String(year)) ? `&year=${encodeURIComponent(year)}` : '';
         const res = await fetch(
-          `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(cleaned)}${yParam}&language=en-US`,
+          `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(cleaned)}${yParam}&include_adult=false&language=en-US`,
           { headers: { Authorization: `Bearer ${tmdbToken}`, accept: 'application/json' } }
         );
         if (!res.ok) return null;
@@ -1277,8 +1263,8 @@
 
       const baseFilter =
         currentCollection === 'any'
-          ? 'mediatype:movies'
-          : 'collection:feature_films AND mediatype:movies';
+          ? `mediatype:movies AND ${SAFE_CATALOG_FILTER}`
+          : `collection:feature_films AND mediatype:movies AND ${SAFE_CATALOG_FILTER}`;
 
       let fullQuery = baseFilter;
       if (currentFilter) {
@@ -1333,12 +1319,13 @@
           })
         );
 
-        moviesList = moviesList.concat(enriched);
-        if (reset && enriched.length) {
-          updateHero(enriched[0]);
+        const safeEnriched = enriched.filter((m) => !/\b(sex|erotic|porn|xxx)\b/i.test(m.title));
+        moviesList = moviesList.concat(safeEnriched);
+        if (reset && safeEnriched.length) {
+          updateHero(safeEnriched[0]);
         }
 
-        gridEl.insertAdjacentHTML('beforeend', renderCards(enriched, startIndex));
+        gridEl.insertAdjacentHTML('beforeend', renderCards(safeEnriched, startIndex));
         statusEl.textContent = `${moviesList.length} titles`;
         currentPage += 1;
 
@@ -1361,7 +1348,6 @@
       }
     }
 
-    // --- 10. Upgraded Player (Subtitles, PiP, Exact Resume, Up Next) ---
     window.openCatalogMovie = function (idx) {
       if (moviesList[idx]) launchPlayer(moviesList[idx]);
     };
@@ -1448,19 +1434,19 @@
     });
 
     function mountVideoStream(streamUrl, labelText, fallbackIdentifier, subtitleUrl = null) {
+      setActivePlayerMode('native');
       streamCaption.textContent = labelText;
       playerContainer.innerHTML = '';
       clearInterval(progressTimer);
 
       const video = document.createElement('video');
-      video.src = streamUrl;
       video.controls = true;
       video.playsInline = true;
       video.autoplay = true;
       video.preload = 'metadata';
-      video.crossOrigin = 'anonymous';
 
       if (subtitleUrl) {
+        video.crossOrigin = 'anonymous';
         const track = document.createElement('track');
         track.kind = 'subtitles';
         track.label = 'English CC';
@@ -1469,6 +1455,8 @@
         track.default = true;
         video.appendChild(track);
       }
+
+      video.src = streamUrl;
 
       const savedPos = activeMovie ? getSavedProgress(activeMovie.identifier) : 0;
 
@@ -1494,6 +1482,10 @@
 
       video.addEventListener('error', () => {
         clearInterval(progressTimer);
+        if (subtitleUrl) {
+          mountVideoStream(streamUrl, labelText.replace(' • CC Subtitles Loaded', ''), fallbackIdentifier, null);
+          return;
+        }
         if (fallbackIdentifier) {
           loadEmbedPlayer(fallbackIdentifier, 'Direct MP4 unavailable — switched to Backup Embed');
         } else {
@@ -1560,6 +1552,7 @@
     }
 
     async function loadNativeMp4(identifier) {
+      setActivePlayerMode('native');
       playerContainer.innerHTML =
         '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:0.88rem;">Finding best video stream...</div>';
       streamCaption.textContent = 'Checking Internet Archive streams & captions...';
@@ -1592,12 +1585,14 @@
 
     function loadCustomIframe(url, label) {
       clearInterval(progressTimer);
+      setActivePlayerMode('embed');
       streamCaption.textContent = label || 'Embed Stream';
       playerContainer.innerHTML = `<iframe src="${url}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
     }
 
     function loadEmbedPlayer(identifier, label = 'Embed Player') {
       clearInterval(progressTimer);
+      setActivePlayerMode('embed');
       streamCaption.textContent = label;
       playerContainer.innerHTML = `<iframe src="https://archive.org/embed/${identifier}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
     }
@@ -1638,7 +1633,6 @@
 
     closeModalBtn.addEventListener('click', stopAndClosePlayer);
 
-    // --- 11. Boot ---
     (async function boot() {
       checkAdminParam();
       updateWatchlistBadge();
@@ -1653,3 +1647,4 @@
   </script>
 </body>
 </html>
+
