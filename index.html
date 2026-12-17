@@ -687,13 +687,22 @@
   </div>
 
   <div id="toast" class="toast"></div>
-    <script>
+     <script>
     const ADMIN_PIN = '2026';
     const DEFAULT_CONFIG = {
       tmdbToken: 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI2MTAyNmM0ZmUzYWM5ZjYyMTQ3YzQ2MTM2ZDE2YTI5MCIsIm5iZiI6MTc5NzEwOTc1OS4wMjcsInN1YiI6IjZiMWRiN2ZmNzM2NmM1OGY4Yjc5ZjM0ZSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.Q204xrxv1yQSK4Iy2TRqiMyEvFhNqtJdrmW8CU_qBZw',
       supabaseUrl: 'https://aaohmemantwctkhnippl.supabase.co',
       supabasePublishableKey: 'sb_publishable_BHdMzPL30Dgc1vgBgWS3IA_oWRBuqJl',
     };
+
+    function formatDisplayTitle(rawTitle) {
+      if (!rawTitle) return 'Untitled';
+      const trimmed = String(rawTitle)
+        .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '')
+        .replace(/\s+-\s+.*$/, '')
+        .trim();
+      return trimmed || String(rawTitle).trim();
+    }
 
     function getVisitorSyncCode() {
       let code = localStorage.getItem('cv_visitor_sync_code');
@@ -849,7 +858,6 @@
       heroDesc.classList.toggle('clamped');
     });
 
-    // Bottom Dock Navigation
     bottomDock.addEventListener('click', (e) => {
       const btn = e.target.closest('.dock-item');
       if (!btn) return;
@@ -1122,7 +1130,7 @@
       const { tmdbToken } = getConfig();
       if (!tmdbToken) return null;
       try {
-        const cleaned = title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
+        const cleaned = formatDisplayTitle(title);
         const yParam = year && /^\d{4}$/.test(String(year)) ? `&year=${encodeURIComponent(year)}` : '';
         const res = await fetch(`https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(cleaned)}${yParam}&include_adult=false&language=en-US`, {
           headers: { Authorization: `Bearer ${tmdbToken}`, accept: 'application/json' }
@@ -1152,7 +1160,7 @@
       featuredMovie = movie;
       heroSection.style.display = 'flex';
       heroBg.src = movie.poster || movie.backdrop;
-      heroTitle.textContent = movie.title;
+      heroTitle.textContent = formatDisplayTitle(movie.title);
       heroMeta.innerHTML = `<span>${movie.year}</span><span class="meta-badge">${movie.rating}</span><span>Classic Cinema</span>`;
       heroDesc.textContent = movie.overview;
       heroStats.textContent = `${movie.tmdbId ? `TMDB #${movie.tmdbId}` : 'Archive Stream'} • Tap synopsis to expand`;
@@ -1227,7 +1235,10 @@
 
         const safe = enriched.filter((m) => !/\b(sex|erotic|porn|xxx)\b/i.test(m.title));
         moviesList = moviesList.concat(safe);
-        if (reset && safe.length) updateHero(safe[0]);
+        if (reset && safe.length) {
+          const preferredHero = safe.find((m) => m.tmdbId && formatDisplayTitle(m.title).length <= 36) || safe[0];
+          updateHero(preferredHero);
+        }
         gridEl.insertAdjacentHTML('beforeend', renderCards(safe, startIndex));
         statusEl.textContent = `${moviesList.length} titles`;
         currentPage += 1;
@@ -1339,7 +1350,7 @@
       syncSaveButtons();
       renderUpNextRail(movie);
       speedSelect.value = '1';
-      modalTitle.textContent = movie.title;
+      modalTitle.textContent = formatDisplayTitle(movie.title);
       modalMeta.textContent = `${movie.year} • ${movie.rating}${movie.tmdbId ? ` • TMDB #${movie.tmdbId}` : ''}`;
       modalOverview.textContent = movie.overview;
       modalCast.style.display = 'none';
