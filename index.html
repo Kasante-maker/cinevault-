@@ -561,16 +561,14 @@
   </section>
 
   <!-- Category Tag Pills -->
-  <nav class="chips" id="categoryChips">
-    <button class="chip active" data-query="" data-collection="feature_films">Trending Classics</button>
-    <button class="chip" data-query="subject:Ghana OR subject:Ghanaian OR subject:Africa OR subject:African OR subject:Nollywood OR title:Ghana OR title:African" data-collection="any">Ghana & Africa</button>
-    <button class="chip" data-query="subject:action OR subject:adventure" data-collection="feature_films">Action</button>
-    <button class="chip" data-query="subject:science fiction OR subject:horror" data-collection="feature_films">Sci-Fi & Horror</button>
-    <button class="chip" data-query="subject:comedy" data-collection="feature_films">Comedy</button>
-    <button class="chip" data-query="subject:film noir OR subject:drama" data-collection="feature_films">Drama & Noir</button>
-    <button class="chip" data-query="subject:documentary" data-collection="feature_films">Documentaries</button>
-  </nav>
-
+    <div class="chips" id="categoryChips">
+      <button class="chip active" data-collection="feature_films" data-query="">Trending Classics</button>
+      <button class="chip" data-collection="feature_films" data-query="subject:(sci-fi OR science fiction OR fantasy OR adventure)">Sci-Fi &amp; Adventure</button>
+      <button class="chip" data-collection="feature_films" data-query="subject:(thriller OR suspense OR noir OR mystery OR crime)">Thrillers &amp; Noir</button>
+      <button class="chip" data-collection="feature_films" data-query="subject:(comedy OR humor OR slapstick)">Classic Comedy</button>
+      <button class="chip" data-collection="any" data-query="subject:(animation OR cartoon)">Animation</button>
+      <button class="chip" data-collection="any" data-query="subject:(africa OR ghana)">Ghana &amp; Africa</button>
+    </div>
   <main class="container">
     <!-- Hidden Admin Panel (?admin=2026) -->
     <section id="adminPanel" class="admin-panel">
@@ -1235,8 +1233,14 @@
 
         const safe = enriched.filter((m) => !/\b(sex|erotic|porn|xxx)\b/i.test(m.title));
         moviesList = moviesList.concat(safe);
-        if (reset && safe.length) {
-          const preferredHero = safe.find((m) => m.tmdbId && formatDisplayTitle(m.title).length <= 36) || safe[0];
+               if (reset && safe.length) {
+          const preferredHero =
+            safe.find((m) => {
+              const clean = formatDisplayTitle(m.title);
+              return m.tmdbId && clean.length >= 3 && clean.length <= 34 && !/episode|series|part\s+\d+/i.test(clean);
+            }) ||
+            safe.find((m) => formatDisplayTitle(m.title).length <= 36) ||
+            safe[0];
           updateHero(preferredHero);
         }
         gridEl.insertAdjacentHTML('beforeend', renderCards(safe, startIndex));
