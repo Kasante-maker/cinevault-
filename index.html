@@ -626,6 +626,14 @@
         <button id="admSaveBtn">Publish</button>
       </div>
     </section>
+   <section id="upcomingSection" style="display:none;">
+      <div class="section-head">
+        <div class="section-title">Upcoming Releases</div>
+        <span class="status-text">Coming Soon</span>
+      </div>
+      <div class="rail" id="upcomingRail"></div>
+    </section>
+
 
     <section id="curatedSection" style="display:none;">
       <div class="section-head">
@@ -1094,6 +1102,88 @@
           </div>`).join('');
       } catch {}
     }
+             const upcomingSection = document.getElementById('upcomingSection');
+    const upcomingRail = document.getElementById('upcomingRail');
+    let upcomingMovies = [];
+
+    async function loadUpcomingMovies() {
+      const { tmdbToken } = getConfig();
+      if (!tmdbToken || !upcomingSection || !upcomingRail) return;
+      try {
+        const res = await fetch(
+          'https://api.themoviedb.org/3/movie/upcoming?language=en-US&page=1',
+          { headers: { Authorization: `Bearer ${tmdbToken}`, accept: 'application/json' } }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const pSize = isDataSaver ? 'w185' : 'w342';
+        const bSize = isDataSaver ? 'w500' : 'w780';
+
+        upcomingMovies = (data.results || [])
+          .filter((m) => m.poster_path && m.overview)
+          .slice(0, 12)
+          .map((m) => ({
+            identifier: `tmdb-upcoming-${m.id}`,
+            tmdbId: m.id,
+            title: m.title,
+            year: m.release_date ? m.release_date : 'Coming Soon',
+            rating: m.vote_average ? `★ ${m.vote_average.toFixed(1)}` : 'Soon',
+            overview: m.overview,
+            poster: `https://image.tmdb.org/t/p/${pSize}${m.poster_path}`,
+            backdrop: m.backdrop_path
+              ? `https://image.tmdb.org/t/p/${bSize}${m.backdrop_path}`
+              : `https://image.tmdb.org/t/p/${pSize}${m.poster_path}`,
+            isUpcoming: true,
+          }));
+
+        if (!upcomingMovies.length) return;
+        upcomingSection.style.display = 'block';
+        upcomingRail.innerHTML = upcomingMovies.map((m, i) => `
+          <div class="rail-card" onclick="openUpcomingMovie(${i})">
+            <div class="poster-wrap">
+              <span class="badge">SOON</span>
+              <span>${m.title}</span>
+              <img src="${m.poster}" alt="${m.title}" loading="lazy" onerror="this.remove()" />
+            </div>
+            <div class="info">
+              <div class="title">${m.title}</div>
+              <div class="meta">${m.year}</div>
+            </div>
+          </div>`).join('');
+      } catch {}
+    }
+
+    window.openUpcomingMovie = (i) => {
+      const m = upcomingMovies[i];
+      if (!m) return;
+      activeMovie = m;
+      updateHero(m);
+      applyMovieTheme(m.identifier, m.backdrop || m.poster);
+      syncSaveButtons();
+      renderUpNextRail(m);
+      modalTitle.textContent = m.title;
+      modalMeta.textContent = `${m.year} • ${m.rating} • TMDB #${m.tmdbId}`;
+      modalOverview.textContent = m.overview;
+      modalCast.style.display = 'none';
+      playerContainer.innerHTML = `
+        <div style="position:relative;width:100%;height:100%;overflow:hidden;">
+          <img src="${m.backdrop}" alt="${m.title}" style="width:100%;height:100%;object-fit:cover;opacity:0.55;" />
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);text-align:center;padding:16px;">
+            <div style="font-weight:800;font-size:1.05rem;margin-bottom:4px;">Upcoming Release</div>
+            <div style="font-size:0.82rem;color:rgba(255,255,255,0.85);">Release date: ${m.year} • Tap "+ Watchlist" to save</div>
+          </div>
+        </div>`;
+      streamCaption.textContent = 'Upcoming Release • Synopsis & cast preview';
+      playerModal.classList.add('open');
+
+      fetchTmdbCredits(m.tmdbId).then((cast) => {
+        if (cast && activeMovie && activeMovie.identifier === m.identifier) {
+          modalCast.textContent = cast;
+          modalCast.style.display = 'block';
+        }
+      });
+    };
+
 
     function isInWatchlist(id) { return getSavedList(WATCHLIST_KEY).some((m) => m.identifier === id); }
 
@@ -1538,7 +1628,6 @@
         applyMovieTheme(featuredMovie.identifier || featuredMovie.title, featuredMovie.backdrop || featuredMovie.poster);
       }
     }
-
     nativeBtn.addEventListener('click', () => activeMovie && loadNativeMp4(activeMovie.identifier));
     embedBtn.addEventListener('click', () => activeMovie && loadEmbedPlayer(activeMovie.identifier));
     closeModalBtn.addEventListener('click', stopAndClosePlayer);
@@ -1553,6 +1642,5 @@
       await fetchArchiveMovies('', { reset: true, isSearch: false, collection: 'feature_films' });
     })();
   </script>
-</body>
+  </body>
 </html>
-
